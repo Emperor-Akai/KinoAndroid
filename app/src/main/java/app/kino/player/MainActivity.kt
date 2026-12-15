@@ -185,7 +185,7 @@ class MainActivity : AppCompatActivity() {
                     found[uri] = VideoItem(videoId, uri, name, folder,
                         if (duration >= 0) c.getLong(duration) else 0,
                         if (size >= 0) c.getLong(size) else 0,
-                        if (date >= 0) c.getLong(date))
+                        if (date >= 0) c.getLong(date) else 0L)
                 }
             }
         } catch (_: Exception) { }
@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
                     contentResolver.loadThumbnail(Uri.parse(item.uri), android.util.Size(420, 240), null)
                 else if (item.id >= 0)
                     MediaStore.Video.Thumbnails.getThumbnail(contentResolver, item.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
-                else android.media.ThumbnailUtils.createVideoThumbnail(Uri.parse(item.uri).path, MediaStore.Video.Thumbnails.MINI_KIND)
+                else android.media.ThumbnailUtils.createVideoThumbnail(Uri.parse(item.uri).path.orEmpty(), MediaStore.Video.Thumbnails.MINI_KIND)
             } catch (_: Exception) { null }
             if (bitmap != null) runOnUiThread { image.setImageBitmap(bitmap) }
         }
