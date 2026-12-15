@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
     private var allVideos: List<VideoItem> = emptyList()
     private var selectedTab = "All"
     private var selectedFolder: String? = null
-    private var sortNewest = true
+    private var sortMode = "newest"
     private var gridMode = true
     private val requestCode = 71
     private val ink = 0xFF172B50.toInt()
@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("kino", MODE_PRIVATE)
+        sortMode = prefs.getString("sort_mode", "newest") ?: "newest"
         window.statusBarColor = canvas
         window.navigationBarColor = canvas
         if (android.os.Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility =
@@ -64,7 +65,7 @@ class MainActivity : AppCompatActivity() {
         brand.addView(TextView(this).apply { text = "YOUR PERSONAL CINEMA"; textSize = 8f; letterSpacing = .18f; setTextColor(muted) })
         top.addView(brand, LinearLayout.LayoutParams(0, dp(58), 1f))
         top.addView(iconButton("↻") { if (hasPermission()) loadVideos() else requestPermission() })
-        top.addView(iconButton("⇅") { sortNewest = !sortNewest; render() })
+        top.addView(iconButton("⇅") { showSortMenu() })
         top.addView(iconButton(if (gridMode) "☷" else "▦") {
             gridMode = !gridMode; list.layoutManager = layoutManager(); render()
         })
@@ -231,9 +232,18 @@ class MainActivity : AppCompatActivity() {
             } else shown.filter { it.folder == selectedFolder }
             else -> shown
         }
-        if (selectedTab == "Folders" && selectedFolder == null) shown = shown.sortedBy { it.title.lowercase() }
-        else if (selectedTab != "Recent") shown =
-            if (sortNewest) shown.sortedByDescending { it.dateAdded } else shown.sortedBy { it.title.lowercase() }
+        if (selectedTab != "Recent") {
+            shown = when (sortMode) {
+                "oldest" -> shown.sortedBy { it.dateAdded }
+                "name_az" -> shown.sortedBy { it.title.lowercase(Locale.getDefault()) }
+                "name_za" -> shown.sortedByDescending { it.title.lowercase(Locale.getDefault()) }
+                "largest" -> shown.sortedByDescending { it.size }
+                "smallest" -> shown.sortedBy { it.size }
+                "longest" -> shown.sortedByDescending { it.duration }
+                "shortest" -> shown.sortedBy { it.duration }
+                else -> shown.sortedByDescending { it.dateAdded }
+            }
+        }
         adapter.setGridMode(gridMode)
         adapter.submit(shown)
         count.text = "${allVideos.size} videos  ·  ${allVideos.map { it.folder }.distinct().size} folders"
@@ -267,10 +277,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSettings() {
-        val options = arrayOf("Sort by newest / oldest", "Refresh video library", "Clear playback history", "About Kino")
+        val options = arrayOf("Sort videos", "Refresh video library", "Clear playback history", "About Kino")
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Kino settings").setItems(options) { _, which ->
             when (which) {
-                0 -> { sortNewest = !sortNewest; render() }
+                0 -> showSortMenu()
                 1 -> loadVideos()
                 2 -> {
                     prefs.all.keys.filter { it.startsWith("recent_") || it.startsWith("pos_") }
@@ -282,6 +292,25 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton("Done", null).show()
             }
         }.setNegativeButton("Close", null).show()
+    }
+
+    private fun showSortMenu() {
+        val labels = arrayOf(
+            "Newest first", "Oldest first", "Name · A to Z", "Name · Z to A",
+            "Largest files first", "Smallest files first", "Longest videos first", "Shortest videos first"
+        )
+        val modes = arrayOf("newest", "oldest", "name_az", "name_za", "largest", "smallest", "longest", "shortest")
+        val selected = modes.indexOf(sortMode).coerceAtLeast(0)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Sort videos")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                sortMode = modes[which]
+                prefs.edit().putString("sort_mode", sortMode).apply()
+                render()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun iconButton(label: String, action: () -> Unit) = TextView(this).apply {
