@@ -113,7 +113,7 @@ class VideoAdapter(
                         context.contentResolver.loadThumbnail(android.net.Uri.parse(item.uri), android.util.Size(420, 260), null)
                     else if (item.id >= 0)
                         MediaStore.Video.Thumbnails.getThumbnail(context.contentResolver, item.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
-                    else android.media.ThumbnailUtils.createVideoThumbnail(android.net.Uri.parse(item.uri).path, MediaStore.Video.Thumbnails.MINI_KIND)
+                    else android.media.ThumbnailUtils.createVideoThumbnail(android.net.Uri.parse(item.uri).path.orEmpty(), MediaStore.Video.Thumbnails.MINI_KIND)
                 } catch (_: Exception) { null }
                 if (bitmap != null) main.post {
                     if (holder.thumb.tag == item.uri) holder.thumb.setImageBitmap(bitmap)
