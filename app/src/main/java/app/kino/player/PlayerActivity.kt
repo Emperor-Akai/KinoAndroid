@@ -4,6 +4,8 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -33,6 +35,13 @@ class PlayerActivity : AppCompatActivity() {
     private var startPosition = 0L
     private var locked = false
     private var resumeAfterPicker = false
+    private val saveHandler = Handler(Looper.getMainLooper())
+    private val savePositionTask = object : Runnable {
+        override fun run() {
+            savePosition()
+            if (!isFinishing && player != null) saveHandler.postDelayed(this, 900)
+        }
+    }
 
     private val subtitlePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(::attachSubtitle)
@@ -82,6 +91,7 @@ class PlayerActivity : AppCompatActivity() {
             text = titleText; textSize = 13f; setTextColor(-1); maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }
+        title.typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD)
         chromeTop.addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
         speedButton = TextView(this).apply {
             text = "1.0×"; textSize = 13f; setTextColor(-1); gravity = Gravity.CENTER
@@ -216,16 +226,24 @@ class PlayerActivity : AppCompatActivity() {
         if (uriString.isNotBlank()) prefs.edit().putLong("pos_$uriString", position.coerceAtLeast(0L)).apply()
     }
 
+    override fun onResume() {
+        super.onResume()
+        saveHandler.removeCallbacks(savePositionTask)
+        saveHandler.post(savePositionTask)
+    }
+
     override fun onPause() {
         savePosition()
+        saveHandler.removeCallbacks(savePositionTask)
         if (isFinishing || !resumeAfterPicker) player?.pause()
         super.onPause()
     }
 
-    override fun onStop() { savePosition(); super.onStop() }
+    override fun onStop() { savePosition(); saveHandler.removeCallbacks(savePositionTask); super.onStop() }
 
     override fun onDestroy() {
         savePosition()
+        saveHandler.removeCallbacks(savePositionTask)
         playerView.player = null
         player?.release()
         player = null
