@@ -1,13 +1,13 @@
 <resources>
     <style name="Theme.Kino" parent="Theme.MaterialComponents.NoActionBar">
-        <item name="colorPrimary">#168FE5</item>
-        <item name="colorPrimaryVariant">#086BB5</item>
-        <item name="colorSecondary">#35B7FF</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="colorPrimary">#C8F078</item>
+        <item name="colorPrimaryVariant">#91B84C</item>
+        <item name="colorSecondary">#D9F79D</item>
+        <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#08090D</item>
-        <item name="android:navigationBarColor">#08090D</item>
-        <item name="android:windowBackground">#08090D</item>
+        <item name="android:statusBarColor">#0B0F0D</item>
+        <item name="android:navigationBarColor">#0B0F0D</item>
+        <item name="android:windowBackground">#0B0F0D</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
