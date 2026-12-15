@@ -92,7 +92,7 @@ class MainActivity : AppCompatActivity() {
         }
         searchWrap.addView(TextView(this).apply { text = "⌕"; textSize = 25f; setTextColor(muted) })
         search = EditText(this).apply {
-            hint = "Search videos or folders"; textSize = 13f; singleLine = true
+            hint = "Search videos or folders"; textSize = 13f; setSingleLine(true)
             setTextColor(ink); setHintTextColor(0xFF9AA6BA.toInt()); background = null
             setPadding(dp(9), 0, dp(5), 0)
         }
