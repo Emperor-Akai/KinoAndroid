@@ -57,88 +57,102 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildUi() {
         val root = LinearLayout(this).apply { orientation = 1; setBackgroundColor(bg) }
-        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(12), dp(4)) }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(14), dp(5)) }
         val menu = TextView(this).apply {
-            text = "☰"; textSize = 24f; setTextColor(ink); gravity = Gravity.CENTER
-            setOnClickListener { showSettings() }
+            text = "☰"; textSize = 23f; gravity = Gravity.CENTER
+            setTextColor(0xFFD8D2E5.toInt()); setOnClickListener { showSettings() }
         }
-        top.addView(menu, LinearLayout.LayoutParams(dp(42), dp(50)))
-        val logo = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        logo.addView(TextView(this).apply {
-            text = "▶"; textSize = 19f; gravity = Gravity.CENTER; setTextColor(-1)
-            background = GradientDrawable().apply { setColor(blue); shape = GradientDrawable.OVAL }
-        }, LinearLayout.LayoutParams(dp(38), dp(38)))
-        logo.addView(TextView(this).apply {
-            text = "KINO"; textSize = 25f; letterSpacing = -.03f; setTextColor(ink)
-            typeface = android.graphics.Typeface.create("sans-serif-condensed", 3)
-            setPadding(dp(8), 0, 0, 0)
+        top.addView(menu, LinearLayout.LayoutParams(dp(42), dp(52)))
+        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val mark = TextView(this).apply {
+            text = "▶"; textSize = 15f; gravity = Gravity.CENTER; setTextColor(0xFF100E16.toInt())
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFC5A5FF.toInt()); setStroke(dp(1), 0xFFE5D6FF.toInt()) }
+        }
+        brand.addView(mark, LinearLayout.LayoutParams(dp(36), dp(36)))
+        brand.addView(TextView(this).apply {
+            text = "kino"; textSize = 29f; letterSpacing = .015f; setTextColor(0xFFF5F0FA.toInt())
+            typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD_ITALIC)
+            setPadding(dp(9), 0, 0, 0)
         })
-        top.addView(logo, LinearLayout.LayoutParams(0, -1, 1f))
+        top.addView(brand, LinearLayout.LayoutParams(0, -1, 1f))
         top.addView(actionIcon("⌕") { toggleSearch() })
-        top.addView(actionIcon("↕") { showSortMenu() })
+        top.addView(actionIcon("☷") { showSortMenu() })
         root.addView(top)
 
-        root.addView(TextView(this).apply {
-            text = "History"; textSize = 20f; setTextColor(ink); typeface = medium
-            setPadding(dp(20), dp(7), dp(18), dp(7))
+        val historyHeader = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(21), dp(8), dp(20), dp(8)) }
+        historyHeader.addView(TextView(this).apply {
+            text = "History"; textSize = 21f; setTextColor(0xFFF0EAF7.toInt())
+            typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        historyHeader.addView(TextView(this).apply {
+            text = "RECENT"; textSize = 10f; letterSpacing = .16f; setTextColor(0xFF9B8BAF.toInt())
+            typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
         })
+        root.addView(historyHeader)
         val historyScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(20), 0, dp(10), dp(10))
+            isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(20), dp(1), dp(12), dp(15))
         }
         historyStrip = LinearLayout(this).apply { orientation = 0 }
         historyScroll.addView(historyStrip)
-        root.addView(historyScroll, LinearLayout.LayoutParams(-1, dp(105)))
+        root.addView(historyScroll, LinearLayout.LayoutParams(-1, dp(108)))
 
-        searchWrap = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE; setPadding(dp(16), 0, dp(16), dp(7)) }
+        searchWrap = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE; setPadding(dp(17), dp(1), dp(17), dp(9)) }
         search = EditText(this).apply {
-            hint = "Search videos and folders"; textSize = 14f; setSingleLine(true)
-            setTextColor(ink); setHintTextColor(muted); background = rounded(panel, 12)
-            setPadding(dp(13), 0, dp(13), 0); typeface = font
+            hint = "Find a video or folder"; textSize = 14f; setSingleLine(true)
+            setTextColor(0xFFF5F0FA.toInt()); setHintTextColor(0xFF81798C.toInt())
+            background = GradientDrawable().apply { setColor(0xFF17141F.toInt()); cornerRadius = dp(13).toFloat(); setStroke(dp(1), 0xFF30283B.toInt()) }
+            setPadding(dp(15), 0, dp(15), 0); typeface = android.graphics.Typeface.create("sans-serif", 0)
         }
-        searchWrap.addView(search, LinearLayout.LayoutParams(-1, dp(43)))
+        searchWrap.addView(search, LinearLayout.LayoutParams(-1, dp(44)))
         root.addView(searchWrap)
 
-        tabs = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        tabs = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(13), 0, dp(13), 0) }
         listOf("Folders", "Videos").forEach { label ->
-            val cell = LinearLayout(this).apply { orientation = 1; gravity = Gravity.CENTER }
+            val cell = LinearLayout(this).apply {
+                orientation = 1; gravity = Gravity.CENTER
+                background = GradientDrawable().apply { setColor(0xFF111019.toInt()); cornerRadius = dp(12).toFloat() }
+            }
             val title = TextView(this).apply {
-                text = if (label == "Videos") "VIDEOS  0" else "FOLDERS"
-                textSize = 16f; typeface = medium; gravity = Gravity.CENTER; tag = label
-                setPadding(dp(5), dp(8), dp(5), dp(8))
+                text = if (label == "Videos") "VIDEOS  0" else "FOLDERS"; textSize = 14f; letterSpacing = .08f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", 0); gravity = Gravity.CENTER; tag = label
+                setPadding(dp(5), dp(10), dp(5), dp(10))
             }
             cell.addView(title, LinearLayout.LayoutParams(-1, dp(42)))
-            cell.addView(View(this).apply { setBackgroundColor(blue); visibility = View.INVISIBLE }, LinearLayout.LayoutParams(-1, dp(3)))
+            cell.addView(View(this).apply {
+                background = GradientDrawable().apply { setColor(0xFFC5A5FF.toInt()); cornerRadius = dp(2).toFloat() }
+                visibility = View.INVISIBLE
+            }, LinearLayout.LayoutParams(dp(38), dp(3)))
             cell.tag = label
             cell.setOnClickListener { selectedTab = label; selectedFolder = null; updateTabs(); render() }
-            tabs.addView(cell, LinearLayout.LayoutParams(0, dp(45), 1f))
+            tabs.addView(cell, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5); rightMargin = dp(5) })
         }
         root.addView(tabs)
         list = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity); clipToPadding = false
-            setPadding(dp(15), dp(4), dp(15), dp(16)); overScrollMode = View.OVER_SCROLL_NEVER
+            setPadding(dp(13), dp(9), dp(13), dp(18)); overScrollMode = View.OVER_SCROLL_NEVER
         }
         adapter = VideoAdapter(this, ::play, { isFavorite(it) }, ::toggleFavorite, false)
         list.adapter = adapter
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         empty = TextView(this).apply {
-            text = "Allow storage access to find videos on this phone."
-            gravity = Gravity.CENTER; textSize = 14f; setTextColor(muted); typeface = font; visibility = View.GONE
+            text = "Your video library will appear here."; gravity = Gravity.CENTER; textSize = 14f
+            setTextColor(0xFF8C8498.toInt()); typeface = android.graphics.Typeface.create("sans-serif", 0); visibility = View.GONE
         }
         root.addView(empty, LinearLayout.LayoutParams(-1, dp(100)))
-        setContentView(root)
-        updateTabs()
+        setContentView(root); updateTabs()
         search.addTextChangedListener(SimpleTextWatcher { render() })
     }
 
     private fun actionIcon(glyph: String, action: () -> Unit) = TextView(this).apply {
-        text = glyph; textSize = 27f; gravity = Gravity.CENTER; setTextColor(ink)
-        layoutParams = LinearLayout.LayoutParams(dp(42), dp(48)); setOnClickListener { action() }
+        text = glyph; textSize = 25f; gravity = Gravity.CENTER; setTextColor(0xFFE9E2F2.toInt())
+        layoutParams = LinearLayout.LayoutParams(dp(43), dp(49)); setOnClickListener { action() }
     }
     private fun toggleSearch() {
         searching = !searching
         searchWrap.visibility = if (searching) View.VISIBLE else View.GONE
         if (searching) search.requestFocus() else search.setText("")
     }
+
     private fun updateTabs() {
         if (!::tabs.isInitialized) return
         for (i in 0 until tabs.childCount) {
