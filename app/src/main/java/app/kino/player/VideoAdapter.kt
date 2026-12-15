@@ -28,8 +28,8 @@ class VideoAdapter(
     private val items = mutableListOf<VideoItem>()
     private val executor = Executors.newFixedThreadPool(2)
     private val main = Handler(Looper.getMainLooper())
-    private val ink = 0xFF172B50.toInt()
-    private val muted = 0xFF7D8BA5.toInt()
+    private val ink = 0xFF14213D.toInt()
+    private val muted = 0xFF7B879B.toInt()
 
     fun setGridMode(value: Boolean) {
         if (gridMode != value) { gridMode = value; notifyDataSetChanged() }
@@ -44,17 +44,17 @@ class VideoAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val root = LinearLayout(context).apply {
             orientation = if (gridMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-            setPadding(dp(9), dp(9), dp(9), dp(9))
-            background = rounded(Color.WHITE, 20)
-            elevation = dp(2).toFloat()
+            setPadding(dp(8), dp(8), dp(8), dp(9))
+            background = rounded(0xFFFFFFFF.toInt(), 22)
+            elevation = dp(3).toFloat()
         }
         val media = FrameLayout(context).apply {
-            background = rounded(0xFFE6EEF9.toInt(), 15)
+            background = rounded(0xFFE5EDF8.toInt(), 17)
             clipToOutline = true
         }
         val image = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(0xFFE6EEF9.toInt(), 15)
+            background = rounded(0xFFE5EDF8.toInt(), 17)
         }
         media.addView(image, FrameLayout.LayoutParams(-1, -1))
         val overlay = TextView(context).apply {
@@ -62,14 +62,14 @@ class VideoAdapter(
             background = GradientDrawable().apply { setColor(0x66304E86); shape = GradientDrawable.OVAL }
         }
         media.addView(overlay, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER))
-        root.addView(media, if (gridMode) LinearLayout.LayoutParams(-1, dp(112)) else LinearLayout.LayoutParams(dp(122), dp(83)))
+        root.addView(media, if (gridMode) LinearLayout.LayoutParams(-1, dp(126)) else LinearLayout.LayoutParams(dp(122), dp(83)))
         val info = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(if (gridMode) dp(3) else dp(11), dp(8), dp(2), 0)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         val title = TextView(context).apply {
-            textSize = 12f; setTextColor(ink); maxLines = 2
+            textSize = 12.5f; setTextColor(ink); maxLines = 2
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         }
         val meta = TextView(context).apply { textSize = 10f; setTextColor(muted); setPadding(0, dp(5), 0, 0); maxLines = 2 }
@@ -116,7 +116,7 @@ class VideoAdapter(
         holder.fav.layoutParams = LinearLayout.LayoutParams(if (gridMode) dp(27) else dp(32),
             if (gridMode) dp(27) else dp(43))
         holder.root.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            if (gridMode) dp(194) else dp(101)).apply { setMargins(dp(3), dp(4), dp(3), dp(7)) }
+            if (gridMode) dp(208) else dp(101)).apply { setMargins(dp(3), dp(4), dp(3), dp(7)) }
         holder.root.setOnClickListener { onClick(item) }
         holder.fav.setOnClickListener { onFavorite(item) }
     }
