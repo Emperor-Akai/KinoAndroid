@@ -44,7 +44,8 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private val subtitlePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(::attachSubtitle)
+        if (uri != null) attachSubtitle(uri)
+        resumeAfterPicker = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
