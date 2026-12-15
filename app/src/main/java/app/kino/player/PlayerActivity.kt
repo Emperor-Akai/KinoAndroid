@@ -134,8 +134,6 @@ class PlayerActivity : AppCompatActivity() {
                 .setEnableDecoderFallback(true)
             player = ExoPlayer.Builder(this, renderers).build().also { exo ->
                 exo.setHandleAudioBecomingNoisy(true)
-                exo.setSeekBackIncrementMs(10_000)
-                exo.setSeekForwardIncrementMs(10_000)
                 playerView.player = exo
                 exo.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
