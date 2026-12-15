@@ -232,7 +232,8 @@ class MainActivity : AppCompatActivity() {
             else -> shown
         }
         if (selectedTab == "Folders" && selectedFolder == null) shown = shown.sortedBy { it.title.lowercase() }
-        else shown = if (sortNewest) shown.sortedByDescending { it.dateAdded } else shown.sortedBy { it.title.lowercase() }
+        else if (selectedTab != "Recent") shown =
+            if (sortNewest) shown.sortedByDescending { it.dateAdded } else shown.sortedBy { it.title.lowercase() }
         adapter.setGridMode(gridMode)
         adapter.submit(shown)
         count.text = "${allVideos.size} videos  ·  ${allVideos.map { it.folder }.distinct().size} folders"
