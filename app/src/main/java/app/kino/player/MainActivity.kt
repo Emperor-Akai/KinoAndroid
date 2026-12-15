@@ -5,8 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -14,184 +14,161 @@ import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var adapter: VideoAdapter
     private lateinit var list: RecyclerView
-    private lateinit var count: TextView
     private lateinit var empty: TextView
     private lateinit var search: EditText
+    private lateinit var searchWrap: LinearLayout
     private lateinit var tabs: LinearLayout
+    private lateinit var historyStrip: LinearLayout
     private lateinit var prefs: android.content.SharedPreferences
     private var allVideos: List<VideoItem> = emptyList()
-    private var selectedTab = "All"
+    private var selectedTab = "Folders"
     private var selectedFolder: String? = null
     private var sortMode = "newest"
-    private var gridMode = true
+    private var searching = false
     private val requestCode = 71
-    private val ink = 0xFF14213D.toInt()
-    private val muted = 0xFF7B879B.toInt()
-    private val blue = 0xFF527CCB.toInt()
-    private val canvas = 0xFFF4F6FA.toInt()
+    private val io = Executors.newFixedThreadPool(2)
+    private val bg = 0xFF08090D.toInt()
+    private val panel = 0xFF11141C.toInt()
+    private val ink = 0xFFF3F5FA.toInt()
+    private val muted = 0xFF9299A8.toInt()
+    private val blue = 0xFF168FE5.toInt()
+    private val font = android.graphics.Typeface.create("sans-serif-condensed", 0)
+    private val medium = android.graphics.Typeface.create("sans-serif-condensed", 1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("kino", MODE_PRIVATE)
         sortMode = prefs.getString("sort_mode", "newest") ?: "newest"
-        window.statusBarColor = canvas
-        window.navigationBarColor = canvas
-        if (android.os.Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
         buildUi()
         if (hasPermission()) loadVideos() else requestPermission()
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(canvas)
-            setPadding(dp(20), dp(8), dp(20), 0)
+        val root = LinearLayout(this).apply { orientation = 1; setBackgroundColor(bg) }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(12), dp(4)) }
+        val menu = TextView(this).apply {
+            text = "☰"; textSize = 24f; setTextColor(ink); gravity = Gravity.CENTER
+            setOnClickListener { showSettings() }
         }
-        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        brand.addView(TextView(this).apply {
-            text = "kino"; textSize = 31f; letterSpacing = -.035f; setTextColor(ink)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        top.addView(menu, LinearLayout.LayoutParams(dp(42), dp(50)))
+        val logo = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        logo.addView(TextView(this).apply {
+            text = "▶"; textSize = 19f; gravity = Gravity.CENTER; setTextColor(-1)
+            background = GradientDrawable().apply { setColor(blue); shape = GradientDrawable.OVAL }
+        }, LinearLayout.LayoutParams(dp(38), dp(38)))
+        logo.addView(TextView(this).apply {
+            text = "KINO"; textSize = 25f; letterSpacing = -.03f; setTextColor(ink)
+            typeface = android.graphics.Typeface.create("sans-serif-condensed", 3)
+            setPadding(dp(8), 0, 0, 0)
         })
-        brand.addView(TextView(this).apply { text = "YOUR PERSONAL CINEMA"; textSize = 8f; letterSpacing = .2f; setTextColor(muted) })
-        top.addView(brand, LinearLayout.LayoutParams(0, dp(58), 1f))
-        top.addView(iconButton("↻") { if (hasPermission()) loadVideos() else requestPermission() })
-        top.addView(iconButton("⇅") { showSortMenu() })
-        top.addView(iconButton(if (gridMode) "☷" else "▦") {
-            gridMode = !gridMode; list.layoutManager = layoutManager(); render()
-        })
+        top.addView(logo, LinearLayout.LayoutParams(0, -1, 1f))
+        top.addView(actionIcon("⌕") { toggleSearch() })
+        top.addView(actionIcon("↕") { showSortMenu() })
         root.addView(top)
 
-        val hero = FrameLayout(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF203D79.toInt(), 0xFF4779C8.toInt(), 0xFF9DC9E9.toInt())).apply { cornerRadius = dp(28).toFloat() }
-            elevation = dp(4).toFloat()
-        }
-        val heroText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(21), dp(18), dp(18), dp(17)) }
-        heroText.addView(TextView(this).apply { text = "YOUR PRIVATE CINEMA"; textSize = 9f; letterSpacing = .2f; setTextColor(0xFFD6E7FF.toInt()) })
-        heroText.addView(TextView(this).apply {
-            text = "Every story,\nready to play."; textSize = 27f; setTextColor(-1)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD); setPadding(0, dp(6), 0, dp(7))
+        root.addView(TextView(this).apply {
+            text = "History"; textSize = 20f; setTextColor(ink); typeface = medium
+            setPadding(dp(20), dp(7), dp(18), dp(7))
         })
-        count = TextView(this).apply { text = "A beautiful home for everything you watch."; textSize = 11f; setTextColor(0xFFE5F0FF.toInt()) }
-        heroText.addView(count)
-        hero.addView(heroText)
-        root.addView(hero, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(10); bottomMargin = dp(17) })
+        val historyScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(20), 0, dp(10), dp(10))
+        }
+        historyStrip = LinearLayout(this).apply { orientation = 0 }
+        historyScroll.addView(historyStrip)
+        root.addView(historyScroll, LinearLayout.LayoutParams(-1, dp(105)))
 
-        val searchWrap = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL; background = rounded(-1, 17); elevation = dp(1).toFloat()
-            setPadding(dp(14), 0, dp(10), 0)
-        }
-        searchWrap.addView(TextView(this).apply { text = "⌕"; textSize = 25f; setTextColor(muted) })
+        searchWrap = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE; setPadding(dp(16), 0, dp(16), dp(7)) }
         search = EditText(this).apply {
-            hint = "Search videos or folders"; textSize = 13f; setSingleLine(true)
-            setTextColor(ink); setHintTextColor(0xFF9AA6BA.toInt()); background = null
-            setPadding(dp(9), 0, dp(5), 0)
+            hint = "Search videos and folders"; textSize = 14f; setSingleLine(true)
+            setTextColor(ink); setHintTextColor(muted); background = rounded(panel, 12)
+            setPadding(dp(13), 0, dp(13), 0); typeface = font
         }
-        searchWrap.addView(search, LinearLayout.LayoutParams(0, dp(48), 1f))
-        root.addView(searchWrap, LinearLayout.LayoutParams(-1, dp(49)).apply { bottomMargin = dp(13) })
+        searchWrap.addView(search, LinearLayout.LayoutParams(-1, dp(43)))
+        root.addView(searchWrap)
 
         tabs = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        listOf("All", "Folders", "Favorites", "Recent").forEach { label ->
-            val b = TextView(this).apply {
-                text = label; textSize = 11f; gravity = Gravity.CENTER; setPadding(dp(7), dp(8), dp(7), dp(8))
-                setOnClickListener { selectedTab = label; selectedFolder = null; updateTabs(); render() }
+        listOf("Folders", "Videos").forEach { label ->
+            val cell = LinearLayout(this).apply { orientation = 1; gravity = Gravity.CENTER }
+            val title = TextView(this).apply {
+                text = if (label == "Videos") "VIDEOS  0" else "FOLDERS"
+                textSize = 16f; typeface = medium; gravity = Gravity.CENTER; tag = label
+                setPadding(dp(5), dp(8), dp(5), dp(8))
             }
-            b.tag = label
-            tabs.addView(b, LinearLayout.LayoutParams(0, dp(37), 1f))
+            cell.addView(title, LinearLayout.LayoutParams(-1, dp(42)))
+            cell.addView(View(this).apply { setBackgroundColor(blue); visibility = View.INVISIBLE }, LinearLayout.LayoutParams(-1, dp(3)))
+            cell.tag = label
+            cell.setOnClickListener { selectedTab = label; selectedFolder = null; updateTabs(); render() }
+            tabs.addView(cell, LinearLayout.LayoutParams(0, dp(45), 1f))
         }
         root.addView(tabs)
-
-        val section = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(7), 0, dp(5)) }
-        section.addView(TextView(this).apply {
-            text = "YOUR LIBRARY"; textSize = 10f; letterSpacing = .17f; setTextColor(muted)
-            typeface = Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(0, dp(29), 1f))
-        section.addView(TextView(this).apply {
-            text = "ON THIS DEVICE"; textSize = 8f; letterSpacing = .12f; setTextColor(0xFF6383B8.toInt())
-            background = rounded(0xFFE5EDFA.toInt(), 20); setPadding(dp(9), dp(5), dp(9), dp(5))
-        })
-        root.addView(section)
-
         list = RecyclerView(this).apply {
-            layoutManager = layoutManager(); clipToPadding = false; setPadding(0, dp(3), 0, dp(14))
-            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutManager = LinearLayoutManager(this@MainActivity); clipToPadding = false
+            setPadding(dp(15), dp(4), dp(15), dp(16)); overScrollMode = View.OVER_SCROLL_NEVER
         }
-        adapter = VideoAdapter(this, ::play, { isFavorite(it) }, ::toggleFavorite, gridMode)
+        adapter = VideoAdapter(this, ::play, { isFavorite(it) }, ::toggleFavorite, false)
         list.adapter = adapter
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         empty = TextView(this).apply {
-            text = "Your cinema is waiting.\nVideos stored on this phone will appear here."
-            gravity = Gravity.CENTER; textSize = 13f; setTextColor(muted); visibility = View.GONE
+            text = "Allow storage access to find videos on this phone."
+            gravity = Gravity.CENTER; textSize = 14f; setTextColor(muted); typeface = font; visibility = View.GONE
         }
-        root.addView(empty, LinearLayout.LayoutParams(-1, dp(105)))
-        val bottom = LinearLayout(this).apply {
-            gravity = Gravity.CENTER; setPadding(dp(4), dp(6), dp(4), dp(10))
-            background = rounded(-1, 22); elevation = dp(3).toFloat()
-        }
-        listOf("⌂\nHome", "▦\nLibrary", "▤\nFolders", "⚙\nSettings").forEachIndexed { i, label ->
-            val b = TextView(this).apply {
-                text = label; gravity = Gravity.CENTER; textSize = 10f; setLineSpacing(0f, .9f)
-                setTextColor(if (i == 1) blue else muted)
-                setOnClickListener { when (i) {
-                    0, 1 -> { selectedTab = "All"; selectedFolder = null; updateTabs(); render() }
-                    2 -> { selectedTab = "Folders"; selectedFolder = null; updateTabs(); render() }
-                    3 -> showSettings()
-                } }
-            }
-            bottom.addView(b, LinearLayout.LayoutParams(0, dp(43), 1f))
-        }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(55)).apply { topMargin = dp(5); bottomMargin = dp(5) })
+        root.addView(empty, LinearLayout.LayoutParams(-1, dp(100)))
         setContentView(root)
         updateTabs()
         search.addTextChangedListener(SimpleTextWatcher { render() })
     }
 
-    private fun layoutManager(): RecyclerView.LayoutManager =
-        if (gridMode) GridLayoutManager(this, 2) else LinearLayoutManager(this)
-
+    private fun actionIcon(glyph: String, action: () -> Unit) = TextView(this).apply {
+        text = glyph; textSize = 27f; gravity = Gravity.CENTER; setTextColor(ink)
+        layoutParams = LinearLayout.LayoutParams(dp(42), dp(48)); setOnClickListener { action() }
+    }
+    private fun toggleSearch() {
+        searching = !searching
+        searchWrap.visibility = if (searching) View.VISIBLE else View.GONE
+        if (searching) search.requestFocus() else search.setText("")
+    }
     private fun updateTabs() {
         if (!::tabs.isInitialized) return
         for (i in 0 until tabs.childCount) {
-            val v = tabs.getChildAt(i) as TextView
-            val active = v.tag == selectedTab
-            v.setTextColor(if (active) -1 else muted)
-            v.background = rounded(if (active) ink else 0x00000000, 16)
+            val cell = tabs.getChildAt(i) as LinearLayout
+            val label = cell.tag as String
+            val active = label == selectedTab
+            val title = cell.getChildAt(0) as TextView
+            title.text = if (label == "Videos") "VIDEOS  " + allVideos.size else "FOLDERS"
+            title.setTextColor(if (active) ink else 0xFF777E8D.toInt())
+            cell.getChildAt(1).visibility = if (active) View.VISIBLE else View.INVISIBLE
         }
     }
 
     private fun hasPermission() = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
     private fun requestPermission() = ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), requestCode)
-
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == this.requestCode && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) loadVideos()
-        else if (::empty.isInitialized) { empty.visibility = View.VISIBLE; empty.text = "Allow storage access to find videos saved on your phone." }
+        else { empty.visibility = View.VISIBLE; empty.text = "Kino needs storage permission to scan videos saved on your phone." }
     }
-
-    override fun onResume() {
-        super.onResume()
-        if (::adapter.isInitialized && hasPermission()) loadVideos()
-    }
+    override fun onResume() { super.onResume(); if (::adapter.isInitialized && hasPermission()) loadVideos() }
 
     private fun loadVideos() {
-        val result = mutableListOf<VideoItem>()
-        val projection = arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE,
-            MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.DATA)
+        val found = LinkedHashMap<String, VideoItem>()
         try {
+            val projection = arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE, MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DURATION, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.DATA)
             contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null, null,
-                "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use { c ->
-                val id = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                MediaStore.Video.Media.DATE_ADDED + " DESC")?.use { c ->
+                val id = c.getColumnIndex(MediaStore.Video.Media._ID)
                 val title = c.getColumnIndex(MediaStore.Video.Media.TITLE)
                 val display = c.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
                 val duration = c.getColumnIndex(MediaStore.Video.Media.DURATION)
@@ -201,127 +178,130 @@ class MainActivity : AppCompatActivity() {
                 while (c.moveToNext()) {
                     val videoId = c.getLong(id)
                     val name = (if (title >= 0) c.getString(title) else null)?.takeIf { it.isNotBlank() }
-                        ?: (if (display >= 0) c.getString(display) else null) ?: "Video $videoId"
+                        ?: (if (display >= 0) c.getString(display) else null) ?: "Video " + videoId
                     val path = if (data >= 0) c.getString(data) else null
                     val folder = path?.substringBeforeLast('/', "Videos")?.substringAfterLast('/') ?: "Videos"
                     val uri = Uri.withAppendedPath(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoId.toString()).toString()
-                    result.add(VideoItem(videoId, uri, name, folder,
+                    found[uri] = VideoItem(videoId, uri, name, folder,
                         if (duration >= 0) c.getLong(duration) else 0,
                         if (size >= 0) c.getLong(size) else 0,
-                        if (date >= 0) c.getLong(date) else 0))
+                        if (date >= 0) c.getLong(date))
                 }
             }
-        } catch (_: SecurityException) { requestPermission(); return } catch (_: Exception) { }
-        allVideos = result
+        } catch (_: Exception) { }
+        // Fallback for Android 6 devices where files exist but the media index is incomplete.
+        if (found.isEmpty()) scanDirectory(Environment.getExternalStorageDirectory(), 0, found)
+        allVideos = found.values.sortedByDescending { it.dateAdded }
+        updateTabs()
         render()
+        buildHistory()
+    }
+
+    private fun scanDirectory(dir: File, depth: Int, found: MutableMap<String, VideoItem>) {
+        if (depth > 8 || !dir.isDirectory || dir.name.startsWith(".")) return
+        val children = try { dir.listFiles() ?: return } catch (_: Exception) { return }
+        for (file in children) {
+            if (file.isDirectory) {
+                if (file.name != "Android" && file.name != "obb") scanDirectory(file, depth + 1, found)
+            } else if (file.isFile && file.length() > 0 && file.extension.toLowerCase(Locale.ROOT) in
+                setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "m4v", "ts", "mpeg", "mpg")) {
+                val uri = Uri.fromFile(file).toString()
+                found[uri] = VideoItem(-1, uri, file.name, file.parentFile?.name ?: "Videos", 0, file.length(), file.lastModified() / 1000)
+            }
+        }
+    }
+
+    private fun buildHistory() {
+        if (!::historyStrip.isInitialized) return
+        historyStrip.removeAllViews()
+        allVideos.filter { prefs.getLong("recent_" + it.uri, 0) > 0 }
+            .sortedByDescending { prefs.getLong("recent_" + it.uri, 0) }.take(12).forEach { item ->
+                val tile = FrameLayout(this).apply { background = rounded(panel, 11); clipToOutline = true; setOnClickListener { play(item) } }
+                val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                tile.addView(image, FrameLayout.LayoutParams(dp(148), dp(82)))
+                val duration = TextView(this).apply {
+                    text = formatTime(item.duration); textSize = 10f; setTextColor(-1); setPadding(dp(5), dp(3), dp(5), dp(3))
+                    background = rounded(0xCC000000.toInt(), 5)
+                }
+                tile.addView(duration, FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT or Gravity.BOTTOM))
+                historyStrip.addView(tile, LinearLayout.LayoutParams(dp(148), dp(82)).apply { rightMargin = dp(11) })
+                loadThumbnail(item, image)
+            }
+    }
+    private fun loadThumbnail(item: VideoItem, image: ImageView) {
+        io.execute {
+            val bitmap = try {
+                if (item.id >= 0 && android.os.Build.VERSION.SDK_INT >= 29)
+                    contentResolver.loadThumbnail(Uri.parse(item.uri), android.util.Size(420, 240), null)
+                else if (item.id >= 0)
+                    MediaStore.Video.Thumbnails.getThumbnail(contentResolver, item.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+                else android.media.ThumbnailUtils.createVideoThumbnail(Uri.parse(item.uri).path, MediaStore.Video.Thumbnails.MINI_KIND)
+            } catch (_: Exception) { null }
+            if (bitmap != null) runOnUiThread { image.setImageBitmap(bitmap) }
+        }
     }
 
     private fun render() {
         if (!::adapter.isInitialized) return
-        val q = search.text.toString().trim().lowercase(Locale.getDefault())
-        var shown = allVideos.filter {
-            it.title.lowercase(Locale.getDefault()).contains(q) || it.folder.lowercase(Locale.getDefault()).contains(q)
-        }
-        shown = when (selectedTab) {
-            "Favorites" -> shown.filter { isFavorite(it.uri) }
-            "Recent" -> shown.filter { prefs.getLong("recent_${it.uri}", 0) > 0 }
-                .sortedByDescending { prefs.getLong("recent_${it.uri}", 0) }
-            "Folders" -> if (selectedFolder == null) shown.distinctBy { it.folder }.map { folder ->
-                VideoItem(-1, "folder:${folder.folder}", folder.folder,
-                    "${shown.count { it.folder == folder.folder }} videos", 0, 0, 0)
-            } else shown.filter { it.folder == selectedFolder }
-            else -> shown
-        }
-        if (selectedTab != "Recent") {
-            shown = when (sortMode) {
-                "oldest" -> shown.sortedBy { it.dateAdded }
-                "name_az" -> shown.sortedBy { it.title.lowercase(Locale.getDefault()) }
-                "name_za" -> shown.sortedByDescending { it.title.lowercase(Locale.getDefault()) }
-                "largest" -> shown.sortedByDescending { it.size }
-                "smallest" -> shown.sortedBy { it.size }
-                "longest" -> shown.sortedByDescending { it.duration }
-                "shortest" -> shown.sortedBy { it.duration }
-                else -> shown.sortedByDescending { it.dateAdded }
+        val query = search.text.toString().trim().toLowerCase(Locale.getDefault())
+        val filtered = allVideos.filter { it.title.toLowerCase(Locale.getDefault()).contains(query) || it.folder.toLowerCase(Locale.getDefault()).contains(query) }
+        var shown: List<VideoItem> = if (selectedTab == "Folders" && selectedFolder == null) {
+            filtered.groupBy { it.folder }.map { entry ->
+                VideoItem(-2, "folder:" + entry.key, entry.key, entry.value.size.toString() + " Videos", 0, 0, 0)
             }
+        } else if (selectedTab == "Folders") filtered.filter { it.folder == selectedFolder } else filtered
+        if (selectedTab == "Videos" || selectedFolder != null) shown = when (sortMode) {
+            "oldest" -> shown.sortedBy { it.dateAdded }
+            "name_az" -> shown.sortedBy { it.title.toLowerCase(Locale.getDefault()) }
+            "name_za" -> shown.sortedByDescending { it.title.toLowerCase(Locale.getDefault()) }
+            "largest" -> shown.sortedByDescending { it.size }
+            "smallest" -> shown.sortedBy { it.size }
+            "longest" -> shown.sortedByDescending { it.duration }
+            "shortest" -> shown.sortedBy { it.duration }
+            else -> shown.sortedByDescending { it.dateAdded }
         }
-        adapter.setGridMode(gridMode)
         adapter.submit(shown)
-        count.text = "${allVideos.size} videos  ·  ${allVideos.map { it.folder }.distinct().size} folders"
         empty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
-        empty.text = when {
-            allVideos.isEmpty() -> "Your cinema is waiting.\nVideos stored on this phone will appear here."
-            selectedTab == "Favorites" -> "No favorites yet.\nTap the heart on a video to save it here."
-            else -> "Nothing to show here. Try another search or section."
-        }
+        empty.text = if (!hasPermission()) "Allow storage access to scan your phone." else if (allVideos.isEmpty())
+            "No videos found. Check storage permission, then tap refresh." else "No videos in this folder."
     }
 
     private fun play(item: VideoItem) {
-        if (item.uri.startsWith("folder:")) { selectedFolder = item.title; render(); return }
-        prefs.edit().putLong("recent_${item.uri}", System.currentTimeMillis()).apply()
-        startActivity(Intent(this, PlayerActivity::class.java)
-            .putExtra("uri", item.uri).putExtra("title", item.title)
-            .putExtra("position", prefs.getLong("pos_${item.uri}", 0)))
+        if (item.uri.startsWith("folder:")) { selectedFolder = item.title; updateTabs(); render(); return }
+        prefs.edit().putLong("recent_" + item.uri, System.currentTimeMillis()).apply()
+        buildHistory()
+        startActivity(Intent(this, PlayerActivity::class.java).putExtra("uri", item.uri).putExtra("title", item.title)
+            .putExtra("position", prefs.getLong("pos_" + item.uri, 0)))
     }
-
-    private fun isFavorite(uri: String) = prefs.getBoolean("fav_$uri", false)
-    private fun toggleFavorite(item: VideoItem) {
-        prefs.edit().putBoolean("fav_${item.uri}", !isFavorite(item.uri)).apply()
-        render()
+    private fun isFavorite(uri: String) = prefs.getBoolean("fav_" + uri, false)
+    private fun toggleFavorite(item: VideoItem) { prefs.edit().putBoolean("fav_" + item.uri, !isFavorite(item.uri)).apply(); render() }
+    private fun showSettings() {
+        val options = arrayOf("Refresh video library", "Sort videos", "Favorites", "All videos")
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Kino").setItems(options) { _, which ->
+            when (which) {
+                0 -> if (hasPermission()) loadVideos() else requestPermission()
+                1 -> showSortMenu()
+                2 -> { selectedTab = "Videos"; allVideos = allVideos.filter { isFavorite(it.uri) }; updateTabs(); render() }
+                3 -> { selectedTab = "Videos"; updateTabs(); loadVideos() }
+            }
+        }.show()
     }
-
-    @Deprecated("Deprecated in Android API")
+    private fun showSortMenu() {
+        val labels = arrayOf("Newest first", "Oldest first", "Name · A to Z", "Name · Z to A", "Largest files first",
+            "Smallest files first", "Longest videos first", "Shortest videos first")
+        val modes = arrayOf("newest", "oldest", "name_az", "name_za", "largest", "smallest", "longest", "shortest")
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Sort videos")
+            .setSingleChoiceItems(labels, modes.indexOf(sortMode).coerceAtLeast(0)) { dialog, which ->
+                sortMode = modes[which]; prefs.edit().putString("sort_mode", sortMode).apply(); render(); dialog.dismiss()
+            }.setNegativeButton("Cancel", null).show()
+    }
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     override fun onBackPressed() {
         if (selectedTab == "Folders" && selectedFolder != null) { selectedFolder = null; render() }
-        else if (selectedTab != "All") { selectedTab = "All"; selectedFolder = null; updateTabs(); render() }
+        else if (selectedTab != "Folders") { selectedTab = "Folders"; selectedFolder = null; updateTabs(); render() }
         else super.onBackPressed()
     }
-
-    private fun showSettings() {
-        val options = arrayOf("Sort videos", "Refresh video library", "Clear playback history", "About Kino")
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Kino settings").setItems(options) { _, which ->
-            when (which) {
-                0 -> showSortMenu()
-                1 -> loadVideos()
-                2 -> {
-                    prefs.all.keys.filter { it.startsWith("recent_") || it.startsWith("pos_") }
-                        .forEach { prefs.edit().remove(it).apply() }
-                    Toast.makeText(this, "Playback history cleared", Toast.LENGTH_SHORT).show()
-                }
-                3 -> androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Kino · 1.0.0")
-                    .setMessage("A private, local-first video player for Android 6 and newer. Your videos are never uploaded; your library and viewing history stay on this device.")
-                    .setPositiveButton("Done", null).show()
-            }
-        }.setNegativeButton("Close", null).show()
-    }
-
-    private fun showSortMenu() {
-        val labels = arrayOf(
-            "Newest first", "Oldest first", "Name · A to Z", "Name · Z to A",
-            "Largest files first", "Smallest files first", "Longest videos first", "Shortest videos first"
-        )
-        val modes = arrayOf("newest", "oldest", "name_az", "name_za", "largest", "smallest", "longest", "shortest")
-        val selected = modes.indexOf(sortMode).coerceAtLeast(0)
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Sort videos")
-            .setSingleChoiceItems(labels, selected) { dialog, which ->
-                sortMode = modes[which]
-                prefs.edit().putString("sort_mode", sortMode).apply()
-                render()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun iconButton(label: String, action: () -> Unit) = TextView(this).apply {
-        text = label; textSize = 19f; gravity = Gravity.CENTER; setTextColor(ink); background = rounded(-1, 15)
-        layoutParams = LinearLayout.LayoutParams(dp(39), dp(39)).apply { leftMargin = dp(6) }
-        setOnClickListener { action() }
-    }
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun rounded(color: Int, radius: Int) =
-        GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
 }
 class SimpleTextWatcher(private val changed: (String) -> Unit) : android.text.TextWatcher {
     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
