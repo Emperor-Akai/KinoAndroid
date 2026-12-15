@@ -33,10 +33,10 @@ class MainActivity : AppCompatActivity() {
     private var sortMode = "newest"
     private var gridMode = true
     private val requestCode = 71
-    private val ink = 0xFF172B50.toInt()
-    private val muted = 0xFF7D8BA5.toInt()
-    private val blue = 0xFF4777D8.toInt()
-    private val canvas = 0xFFF3F6FC.toInt()
+    private val ink = 0xFF14213D.toInt()
+    private val muted = 0xFF7B879B.toInt()
+    private val blue = 0xFF527CCB.toInt()
+    private val canvas = 0xFFF4F6FA.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,10 +59,10 @@ class MainActivity : AppCompatActivity() {
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         brand.addView(TextView(this).apply {
-            text = "K I N O"; textSize = 21f; letterSpacing = .13f; setTextColor(ink)
+            text = "kino"; textSize = 31f; letterSpacing = -.035f; setTextColor(ink)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
-        brand.addView(TextView(this).apply { text = "YOUR PERSONAL CINEMA"; textSize = 8f; letterSpacing = .18f; setTextColor(muted) })
+        brand.addView(TextView(this).apply { text = "YOUR PERSONAL CINEMA"; textSize = 8f; letterSpacing = .2f; setTextColor(muted) })
         top.addView(brand, LinearLayout.LayoutParams(0, dp(58), 1f))
         top.addView(iconButton("↻") { if (hasPermission()) loadVideos() else requestPermission() })
         top.addView(iconButton("⇅") { showSortMenu() })
@@ -77,15 +77,15 @@ class MainActivity : AppCompatActivity() {
             elevation = dp(4).toFloat()
         }
         val heroText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(21), dp(18), dp(18), dp(17)) }
-        heroText.addView(TextView(this).apply { text = "A QUIETER WAY TO WATCH"; textSize = 9f; letterSpacing = .16f; setTextColor(0xFFD6E7FF.toInt()) })
+        heroText.addView(TextView(this).apply { text = "YOUR PRIVATE CINEMA"; textSize = 9f; letterSpacing = .2f; setTextColor(0xFFD6E7FF.toInt()) })
         heroText.addView(TextView(this).apply {
-            text = "Your videos.\nYour own cinema."; textSize = 25f; setTextColor(-1)
+            text = "Every story,\nready to play."; textSize = 27f; setTextColor(-1)
             typeface = Typeface.create("sans-serif", Typeface.BOLD); setPadding(0, dp(6), 0, dp(7))
         })
-        count = TextView(this).apply { text = "Your library is getting ready"; textSize = 11f; setTextColor(0xFFE5F0FF.toInt()) }
+        count = TextView(this).apply { text = "A beautiful home for everything you watch."; textSize = 11f; setTextColor(0xFFE5F0FF.toInt()) }
         heroText.addView(count)
         hero.addView(heroText)
-        root.addView(hero, LinearLayout.LayoutParams(-1, dp(148)).apply { topMargin = dp(10); bottomMargin = dp(15) })
+        root.addView(hero, LinearLayout.LayoutParams(-1, dp(158)).apply { topMargin = dp(10); bottomMargin = dp(17) })
 
         val searchWrap = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; background = rounded(-1, 17); elevation = dp(1).toFloat()
@@ -113,11 +113,11 @@ class MainActivity : AppCompatActivity() {
 
         val section = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(7), 0, dp(5)) }
         section.addView(TextView(this).apply {
-            text = "YOUR LIBRARY"; textSize = 9f; letterSpacing = .15f; setTextColor(muted)
+            text = "YOUR LIBRARY"; textSize = 10f; letterSpacing = .17f; setTextColor(muted)
             typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, dp(29), 1f))
         section.addView(TextView(this).apply {
-            text = "LOCAL ONLY"; textSize = 8f; letterSpacing = .12f; setTextColor(0xFF6383B8.toInt())
+            text = "ON THIS DEVICE"; textSize = 8f; letterSpacing = .12f; setTextColor(0xFF6383B8.toInt())
             background = rounded(0xFFE5EDFA.toInt(), 20); setPadding(dp(9), dp(5), dp(9), dp(5))
         })
         root.addView(section)
