@@ -45,8 +45,10 @@ class PlayerActivity : AppCompatActivity() {
         startPosition = intent.getLongExtra("position", 0L)
         prefs = getSharedPreferences("kino", MODE_PRIVATE)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
+        enterImmersivePlayback()
         buildPlayerUi()
         initializePlayer()
     }
@@ -106,13 +108,6 @@ class PlayerActivity : AppCompatActivity() {
         chromeTop.addView(full, LinearLayout.LayoutParams(dp(42), dp(48)))
         root.addView(chromeTop, FrameLayout.LayoutParams(-1, dp(76), Gravity.TOP))
 
-        val bottom = TextView(this).apply {
-            text = "Tap for playback controls  ·  Lock controls to avoid accidental touches"
-            textSize = 10f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(18))
-        }
-        root.addView(bottom, FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM))
-
         lockButton = TextView(this).apply {
             text = "⌑"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(-1)
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -124,6 +119,23 @@ class PlayerActivity : AppCompatActivity() {
             .apply { rightMargin = dp(16) })
         playerView.setOnLongClickListener { toggleLock(); true }
         setContentView(root)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun enterImmersivePlayback() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enterImmersivePlayback()
     }
 
     private fun initializePlayer() {
