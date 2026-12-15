@@ -36,11 +36,11 @@ class MainActivity : AppCompatActivity() {
     private var searching = false
     private val requestCode = 71
     private val io = Executors.newFixedThreadPool(2)
-    private val bg = 0xFF0A0910.toInt()
-    private val panel = 0xFF17131F.toInt()
-    private val ink = 0xFFF3EFF8.toInt()
-    private val muted = 0xFF9B93A7.toInt()
-    private val blue = 0xFFC5A5FF.toInt()
+    private val bg = 0xFF0B0F0D.toInt()
+    private val panel = 0xFF151C18.toInt()
+    private val ink = 0xFFF1F4EF.toInt()
+    private val muted = 0xFF89958D.toInt()
+    private val blue = 0xFFC8F078.toInt()
     private val font = android.graphics.Typeface.create("sans-serif-condensed", 0)
     private val medium = android.graphics.Typeface.create("sans-serif-condensed", 1)
 
@@ -56,104 +56,191 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply { orientation = 1; setBackgroundColor(bg) }
-        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(14), dp(5)) }
-        val menu = TextView(this).apply {
-            text = "☰"; textSize = 23f; gravity = Gravity.CENTER
-            setTextColor(0xFFD8D2E5.toInt()); setOnClickListener { showSettings() }
+        val root = LinearLayout(this).apply {
+            orientation = 1
+            setBackgroundColor(bg)
         }
-        top.addView(menu, LinearLayout.LayoutParams(dp(42), dp(52)))
-        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val mark = TextView(this).apply {
-            text = "▶"; textSize = 15f; gravity = Gravity.CENTER; setTextColor(0xFF100E16.toInt())
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFC5A5FF.toInt()); setStroke(dp(1), 0xFFE5D6FF.toInt()) }
-        }
-        brand.addView(mark, LinearLayout.LayoutParams(dp(36), dp(36)))
-        brand.addView(TextView(this).apply {
-            text = "kino"; textSize = 29f; letterSpacing = .015f; setTextColor(0xFFF5F0FA.toInt())
-            typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD_ITALIC)
-            setPadding(dp(9), 0, 0, 0)
-        })
-        top.addView(brand, LinearLayout.LayoutParams(0, -1, 1f))
-        top.addView(actionIcon("⌕") { toggleSearch() })
-        top.addView(actionIcon("☷") { showSortMenu() })
-        root.addView(top)
 
-        val historyHeader = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(21), dp(8), dp(20), dp(8)) }
-        historyHeader.addView(TextView(this).apply {
-            text = "History"; textSize = 21f; setTextColor(0xFFF0EAF7.toInt())
+        // App bar: same control order as the familiar player, with Kino's own visual language.
+        val top = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(17), dp(8), dp(15), dp(5))
+        }
+        top.addView(iconButton(R.drawable.ic_menu_kino) { showSettings() },
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
+
+        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        brand.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_kino_mark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }, LinearLayout.LayoutParams(dp(37), dp(37)))
+        val brandText = LinearLayout(this).apply {
+            orientation = 1
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(9), 0, 0, 0)
+        }
+        brandText.addView(TextView(this).apply {
+            text = "KINO"
+            textSize = 25f
+            letterSpacing = .09f
+            setTextColor(ink)
+            typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD)
+        })
+        brandText.addView(TextView(this).apply {
+            text = "YOUR VIDEO SPACE"
+            textSize = 8f
+            letterSpacing = .19f
+            setTextColor(0xFF829087.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+        })
+        brand.addView(brandText)
+        top.addView(brand, LinearLayout.LayoutParams(0, -1, 1f))
+        top.addView(iconButton(R.drawable.ic_search_kino) { toggleSearch() },
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(8) })
+        top.addView(iconButton(R.drawable.ic_sort_kino) { showSortMenu() },
+            LinearLayout.LayoutParams(dp(42), dp(42)))
+        root.addView(top, LinearLayout.LayoutParams(-1, dp(61)))
+
+        val historyHeader = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+        }
+        historyHeader.addView(TextView(this).apply {
+            text = "History"
+            textSize = 21f
+            setTextColor(ink)
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         historyHeader.addView(TextView(this).apply {
-            text = "RECENT"; textSize = 10f; letterSpacing = .16f; setTextColor(0xFF9B8BAF.toInt())
+            text = "KEEP WATCHING"
+            textSize = 9f
+            letterSpacing = .15f
+            setTextColor(0xFF9AA58E.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
         })
         root.addView(historyHeader)
+
         val historyScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false; clipToPadding = false; setPadding(dp(20), dp(1), dp(12), dp(15))
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(dp(20), dp(1), dp(14), dp(13))
         }
         historyStrip = LinearLayout(this).apply { orientation = 0 }
         historyScroll.addView(historyStrip)
-        root.addView(historyScroll, LinearLayout.LayoutParams(-1, dp(108)))
+        root.addView(historyScroll, LinearLayout.LayoutParams(-1, dp(137)))
 
-        searchWrap = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE; setPadding(dp(17), dp(1), dp(17), dp(9)) }
+        searchWrap = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            setPadding(dp(18), dp(1), dp(18), dp(9))
+        }
         search = EditText(this).apply {
-            hint = "Find a video or folder"; textSize = 14f; setSingleLine(true)
-            setTextColor(0xFFF5F0FA.toInt()); setHintTextColor(0xFF81798C.toInt())
-            background = GradientDrawable().apply { setColor(0xFF17141F.toInt()); cornerRadius = dp(13).toFloat(); setStroke(dp(1), 0xFF30283B.toInt()) }
-            setPadding(dp(15), 0, dp(15), 0); typeface = android.graphics.Typeface.create("sans-serif", 0)
+            hint = "Search your videos"
+            textSize = 14f
+            setSingleLine(true)
+            setTextColor(ink)
+            setHintTextColor(0xFF748078.toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFF151C18.toInt())
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), 0xFF29352D.toInt())
+            }
+            setPadding(dp(15), 0, dp(15), 0)
+            typeface = android.graphics.Typeface.create("sans-serif", 0)
         }
         searchWrap.addView(search, LinearLayout.LayoutParams(-1, dp(44)))
         root.addView(searchWrap)
 
-        tabs = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(13), 0, dp(13), 0) }
+        tabs = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), 0, dp(13), 0)
+        }
         listOf("Folders", "Videos").forEach { label ->
             val cell = LinearLayout(this).apply {
-                orientation = 1; gravity = Gravity.CENTER
-                background = GradientDrawable().apply { setColor(0xFF111019.toInt()); cornerRadius = dp(12).toFloat() }
+                orientation = 1
+                gravity = Gravity.CENTER
             }
             val title = TextView(this).apply {
-                text = if (label == "Videos") "VIDEOS  0" else "FOLDERS"; textSize = 14f; letterSpacing = .08f
-                typeface = android.graphics.Typeface.create("sans-serif-medium", 0); gravity = Gravity.CENTER; tag = label
-                setPadding(dp(5), dp(10), dp(5), dp(10))
+                text = if (label == "Videos") "VIDEOS  0" else "FOLDERS"
+                textSize = 14f
+                letterSpacing = .11f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+                gravity = Gravity.CENTER
+                tag = label
+                setPadding(dp(5), dp(9), dp(5), dp(10))
             }
-            cell.addView(title, LinearLayout.LayoutParams(-1, dp(42)))
+            cell.addView(title, LinearLayout.LayoutParams(-1, dp(40)))
             cell.addView(View(this).apply {
-                background = GradientDrawable().apply { setColor(0xFFC5A5FF.toInt()); cornerRadius = dp(2).toFloat() }
+                background = GradientDrawable().apply {
+                    setColor(blue)
+                    cornerRadius = dp(2).toFloat()
+                }
                 visibility = View.INVISIBLE
-            }, LinearLayout.LayoutParams(dp(38), dp(3)))
+            }, LinearLayout.LayoutParams(dp(42), dp(3)))
             cell.tag = label
-            cell.setOnClickListener { selectedTab = label; selectedFolder = null; updateTabs(); render() }
-            tabs.addView(cell, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5); rightMargin = dp(5) })
+            cell.setOnClickListener {
+                selectedTab = label
+                selectedFolder = null
+                updateTabs()
+                render()
+            }
+            tabs.addView(cell, LinearLayout.LayoutParams(0, dp(45), 1f))
         }
         root.addView(tabs)
+        root.addView(View(this).apply {
+            setBackgroundColor(0xFF202A23.toInt())
+        }, LinearLayout.LayoutParams(-1, dp(1)))
+
         list = RecyclerView(this).apply {
-            layoutManager = LinearLayoutManager(this@MainActivity); clipToPadding = false
-            setPadding(dp(13), dp(9), dp(13), dp(18)); overScrollMode = View.OVER_SCROLL_NEVER
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            clipToPadding = false
+            setPadding(dp(14), dp(8), dp(14), dp(18))
+            overScrollMode = View.OVER_SCROLL_NEVER
         }
         adapter = VideoAdapter(this, ::play, { isFavorite(it) }, ::toggleFavorite, false)
         list.adapter = adapter
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+
         empty = TextView(this).apply {
-            text = "Your video library will appear here."; gravity = Gravity.CENTER; textSize = 14f
-            setTextColor(0xFF8C8498.toInt()); typeface = android.graphics.Typeface.create("sans-serif", 0); visibility = View.GONE
+            text = "Your video library will appear here."
+            gravity = Gravity.CENTER
+            textSize = 14f
+            setTextColor(muted)
+            typeface = android.graphics.Typeface.create("sans-serif", 0)
+            visibility = View.GONE
         }
         root.addView(empty, LinearLayout.LayoutParams(-1, dp(100)))
-        setContentView(root); updateTabs()
+        setContentView(root)
+        updateTabs()
         search.addTextChangedListener(SimpleTextWatcher { render() })
     }
 
-    private fun actionIcon(glyph: String, action: () -> Unit) = TextView(this).apply {
-        text = glyph; textSize = 25f; gravity = Gravity.CENTER; setTextColor(0xFFE9E2F2.toInt())
-        layoutParams = LinearLayout.LayoutParams(dp(43), dp(49)); setOnClickListener { action() }
+    private fun iconButton(drawable: Int, action: () -> Unit): FrameLayout {
+        val button = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(0xFF151C18.toInt())
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), 0xFF26332B.toInt())
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        button.addView(ImageView(this).apply {
+            setImageResource(drawable)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER))
+        return button
     }
+
     private fun toggleSearch() {
         searching = !searching
         searchWrap.visibility = if (searching) View.VISIBLE else View.GONE
         if (searching) search.requestFocus() else search.setText("")
     }
 
-    private fun updateTabs() {
+        private fun updateTabs() {
         if (!::tabs.isInitialized) return
         for (i in 0 until tabs.childCount) {
             val cell = tabs.getChildAt(i) as LinearLayout
@@ -161,7 +248,7 @@ class MainActivity : AppCompatActivity() {
             val active = label == selectedTab
             val title = cell.getChildAt(0) as TextView
             title.text = if (label == "Videos") "VIDEOS  " + allVideos.size else "FOLDERS"
-            title.setTextColor(if (active) ink else 0xFF777E8D.toInt())
+            title.setTextColor(if (active) blue else 0xFF78837B.toInt())
             cell.getChildAt(1).visibility = if (active) View.VISIBLE else View.INVISIBLE
         }
     }
@@ -228,21 +315,63 @@ class MainActivity : AppCompatActivity() {
     private fun buildHistory() {
         if (!::historyStrip.isInitialized) return
         historyStrip.removeAllViews()
-        allVideos.filter { prefs.getLong("recent_" + it.uri, 0) > 0 }
-            .sortedByDescending { prefs.getLong("recent_" + it.uri, 0) }.take(12).forEach { item ->
-                val tile = FrameLayout(this).apply { background = rounded(panel, 11); clipToOutline = true; setOnClickListener { play(item) } }
-                val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                tile.addView(image, FrameLayout.LayoutParams(dp(148), dp(82)))
-                val duration = TextView(this).apply {
-                    text = formatTime(item.duration); textSize = 10f; setTextColor(-1); setPadding(dp(5), dp(3), dp(5), dp(3))
-                    background = rounded(0xCC000000.toInt(), 5)
-                }
-                tile.addView(duration, FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT or Gravity.BOTTOM))
-                historyStrip.addView(tile, LinearLayout.LayoutParams(dp(148), dp(82)).apply { rightMargin = dp(11) })
-                loadThumbnail(item, image)
+        val recent = allVideos.filter { prefs.getLong("recent_" + it.uri, 0) > 0 }
+            .sortedByDescending { prefs.getLong("recent_" + it.uri, 0) }.take(12)
+        recent.forEach { item ->
+            val card = LinearLayout(this).apply {
+                orientation = 1
+                setPadding(0, 0, 0, dp(2))
+                setOnClickListener { play(item) }
             }
+            val frame = FrameLayout(this).apply {
+                background = rounded(0xFF1A241E.toInt(), 11)
+                clipToOutline = true
+            }
+            val image = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(0xFF1A241E.toInt())
+            }
+            frame.addView(image, FrameLayout.LayoutParams(-1, -1))
+            val shade = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0x00000000, 0x99000000.toInt())
+                )
+            }
+            frame.addView(shade, FrameLayout.LayoutParams(-1, -1))
+            val duration = TextView(this).apply {
+                text = formatTime(item.duration)
+                textSize = 10f
+                setTextColor(0xFFF4F6F1.toInt())
+                typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+                setPadding(dp(6), dp(3), dp(6), dp(3))
+                background = rounded(0xB8000000.toInt(), 5)
+            }
+            frame.addView(duration, FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT or Gravity.BOTTOM)
+                .apply { rightMargin = dp(6); bottomMargin = dp(7) })
+            val track = View(this).apply { setBackgroundColor(0x66FFFFFF) }
+            frame.addView(track, FrameLayout.LayoutParams(-1, dp(2), Gravity.BOTTOM))
+            val saved = prefs.getLong("pos_" + item.uri, 0L)
+            val ratio = if (item.duration > 0) (saved.toFloat() / item.duration).coerceIn(0f, 1f) else 0f
+            frame.addView(View(this).apply { setBackgroundColor(blue) },
+                FrameLayout.LayoutParams((dp(150) * ratio).toInt().coerceAtLeast(if (saved > 0) dp(3) else 0), dp(2), Gravity.BOTTOM))
+            card.addView(frame, LinearLayout.LayoutParams(dp(150), dp(85)))
+            card.addView(TextView(this).apply {
+                text = item.title
+                textSize = 12f
+                setTextColor(ink)
+                typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(1), dp(7), dp(3), 0)
+            })
+            historyStrip.addView(card, LinearLayout.LayoutParams(dp(150), dp(117)).apply {
+                rightMargin = dp(12)
+            })
+            loadThumbnail(item, image)
+        }
     }
-    private fun loadThumbnail(item: VideoItem, image: ImageView) {
+        private fun loadThumbnail(item: VideoItem, image: ImageView) {
         io.execute {
             val bitmap = try {
                 if (item.id >= 0 && android.os.Build.VERSION.SDK_INT >= 29)
