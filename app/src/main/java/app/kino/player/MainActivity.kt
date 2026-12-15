@@ -36,11 +36,11 @@ class MainActivity : AppCompatActivity() {
     private var searching = false
     private val requestCode = 71
     private val io = Executors.newFixedThreadPool(2)
-    private val bg = 0xFF08090D.toInt()
-    private val panel = 0xFF11141C.toInt()
-    private val ink = 0xFFF3F5FA.toInt()
-    private val muted = 0xFF9299A8.toInt()
-    private val blue = 0xFF168FE5.toInt()
+    private val bg = 0xFF0A0910.toInt()
+    private val panel = 0xFF17131F.toInt()
+    private val ink = 0xFFF3EFF8.toInt()
+    private val muted = 0xFF9B93A7.toInt()
+    private val blue = 0xFFC5A5FF.toInt()
     private val font = android.graphics.Typeface.create("sans-serif-condensed", 0)
     private val medium = android.graphics.Typeface.create("sans-serif-condensed", 1)
 
